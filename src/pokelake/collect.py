@@ -38,24 +38,55 @@ def hoje_brt() -> date:
     return datetime.now(BRT).date()
 
 
-def _verifica_frescor(fetcher: Fetcher, hoje: date) -> None:
-    """Evita gravar o preço de ontem na chave de hoje. Falha aberta: se não der para
-    ler/interpretar o carimbo, a coleta segue (o erro vira apenas um aviso no log)."""
+def _ultima_atualizacao(fetcher: Fetcher) -> datetime | None:
+    """Carimbo do last-updated.txt do TCGCSV em horário de Brasília (None se não der para ler)."""
     try:
         txt = fetcher.get(TCG_LAST_UPDATED).decode().strip()
         m = re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", txt)
         if not m:
             log.warning("last-updated.txt em formato inesperado: %r", txt[:60])
-            return
-        ts = datetime.fromisoformat(m.group(0)).replace(tzinfo=timezone.utc).astimezone(BRT)
+            return None
+        return datetime.fromisoformat(m.group(0)).replace(tzinfo=timezone.utc).astimezone(BRT)
     except Exception as e:  # noqa: BLE001
         log.warning("Não foi possível verificar o frescor do TCGCSV: %s", e)
+        return None
+
+
+def _verifica_frescor(fetcher: Fetcher, hoje: date) -> None:
+    """Evita gravar o preço de ontem na chave de hoje. Falha aberta: se não der para
+    ler/interpretar o carimbo, a coleta segue (o erro vira apenas um aviso no log)."""
+    ts = _ultima_atualizacao(fetcher)
+    if ts is None:
         return
     if ts.date() < hoje:
         raise DadoDefasadoError(
             f"TCGCSV atualizado por último em {ts:%d/%m/%Y %H:%M} (BRT); ainda não há dado de {hoje:%d/%m/%Y}. "
             "Rode depois das 17h (BRT) ou use --allow-stale por sua conta e risco."
         )
+
+
+def dia_de_referencia(fetcher: Fetcher, agora: datetime | None = None) -> date:
+    """Dia a que pertence o preço que o TCGCSV está servindo agora (ADR-008, revisão 2).
+
+    O TCGCSV publica uma vez por dia (~17h05 BRT) e o preço fica valendo até a publicação seguinte.
+    Uma execução atrasada pelo agendador, depois da meia-noite, ainda enxerga o preço de ontem:
+    ele é gravado na chave de ONDE ELE REALMENTE VEIO (ontem), nunca na de hoje. Se o carimbo for
+    mais antigo que isso, o TCGCSV parou e a coleta aborta como antes.
+    """
+    exec_dia = (agora or datetime.now(BRT)).astimezone(BRT).date()
+    ts = _ultima_atualizacao(fetcher)
+    if ts is None:
+        return exec_dia  # falha aberta, como antes
+    ref = ts.date()
+    if ref >= exec_dia:
+        return exec_dia
+    if ref == exec_dia - timedelta(days=1):
+        log.info("Execução tardia: o TCGCSV serve o preço de %s; usando %s como dia de referência.", ref, ref)
+        return ref
+    raise DadoDefasadoError(
+        f"TCGCSV atualizado por último em {ts:%d/%m/%Y %H:%M} (BRT), há mais de um dia. "
+        "Aguarde a próxima publicação (por volta de 17h05 BRT) ou use --allow-stale por sua conta e risco."
+    )
 
 
 def _valida_tcg(raw: bytes, nome: str) -> None:
@@ -72,17 +103,21 @@ def collect(
     allow_stale: bool = False,
     ptax_lookback: int = 5,
     cdi_window: int = 10,
+    agora: datetime | None = None,
 ) -> dict:
     """Coleta o dia. Devolve um relatório {fonte: {chave: 'gravado' | 'ja_existia'}}."""
     fetcher = fetcher or Fetcher(s.user_agent, s.pause_s)
-    hoje = hoje or hoje_brt()
+    # `hoje` explícito = modo estrito (testes/uso manual). Sem `hoje`, o dia vem do carimbo do TCGCSV.
+    verifica = hoje is not None
+    if hoje is None:
+        hoje = (agora or datetime.now(BRT)).astimezone(BRT).date() if allow_stale else dia_de_referencia(fetcher, agora)
     gid = s.group_id
     rel: dict[str, dict[str, str]] = {"tcgplayer": {}, "bcb_ptax": {}, "bcb_cdi": {}}
 
     # --- TCGplayer (3 chamadas por dia: last-updated + products + prices) ---
     alvos = {"products.json": f"{TCG_BASE}/{gid}/products", "prices.json": f"{TCG_BASE}/{gid}/prices"}
     faltando = {n: u for n, u in alvos.items() if not lake.exists(raw_key("tcgplayer", gid, hoje, n))}
-    if faltando and not allow_stale:
+    if faltando and verifica and not allow_stale:
         _verifica_frescor(fetcher, hoje)
     for nome, url in alvos.items():
         k = raw_key("tcgplayer", gid, hoje, nome)

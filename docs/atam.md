@@ -13,7 +13,7 @@
 | Q5 | Interoperabilidade | Colega grava um tipo diferente | `TRY_CAST` no staging + `union_by_name` | `gold.py` |
 | Q6 | Correção financeira | Fim de semana/feriado sem PTAX | `ASOF JOIN`, nunca cotação futura | `test_nunca_usa_cotacao_posterior` |
 | Q7 | Correção financeira | Futuro vazando na carteira | Composição só com o 1º dia | `test_composicao_nao_usa_informacao_do_futuro` |
-| Q8 | Disponibilidade | Agendador do GitHub atrasa horas | Duas janelas e coleta idempotente (ADR-008) | Aba Actions: execuções de 12/11 a 15/11 e 17/11 concluídas; falha real em 16/11 (ADR-008, revisão 1) |
+| Q8 | Disponibilidade | Agendador do GitHub atrasa horas | Duas janelas e coleta idempotente (ADR-008) | Aba Actions: execuções concluídas em 12/11 a 15/11, 17 a 19/11, 21 e 22/11; falhas reais em 16, 20, 23 e 24/11 (ADR-008, revisões 1 e 2) |
 
 ## Pontos de sensibilidade
 
@@ -40,8 +40,9 @@
 | R3 | `market_price` nulo para produtos ilíquidos | Nulo preservado; fora de médias/variações |
 | R4 | Série curta (~7 semanas) | Linguagem descritiva, sem previsão |
 | R5 | Cartas caras compram 0 unidades na `cesta_raras` | Documentado no ADR-006 |
+| R6 | Atraso do agendador empurra a coleta para depois da meia-noite | **Materializado em 16, 23 e 24/11/2026** (atrasos de 6 h a 7 h+). ADR-008, revisão 1 (seis janelas) e revisão 2 (dia de referência = data do carimbo do TCGCSV; janela de recuperação de 24 h). A trava de frescor continua impedindo gravar preço no dia errado |
 | R7 | Troca de infraestrutura da turma (endpoint e credenciais do lake) durante a coleta | Configuração só por variáveis/secrets, sem endpoint fixo no código; lacuna declarada no README |
-| R6 | Atraso do agendador empurra a coleta para depois da meia-noite | **Materializado em 16/11/2026** (atraso de 6h a 6h30; dia perdido). ADR-008, revisão 1: seis janelas e coleta manual como reserva; a trava de frescor impediu gravar dado do dia errado |
+| R8 | Servidor do lake indisponível (TLS) em 20/11/2026 | A coleta falhou sem gravar nada; dia 20/11 perdido; lacuna declarada. A revisão 2 do ADR-008 reduz o risco de repetição | 
 
 ## Resultados observados
 

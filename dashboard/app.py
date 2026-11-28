@@ -546,10 +546,11 @@ with tp:
 # ----------------------------------------------------------------------------- qualidade
 with tq:
     pergunta("Quanto dá para confiar nos números?")
+    dg = df[df["group_id"] == gid]
     q1c, q2c, q3c = st.columns(3)
-    q1c.markdown(kpi("Dias com preço", str(df["data"].nunique())), unsafe_allow_html=True)
-    q2c.markdown(kpi("Produtos", f"{df['product_id'].nunique():,}".replace(",", ".")), unsafe_allow_html=True)
-    q3c.markdown(kpi("Preços nulos", f"{int(df['market_price'].isna().sum()):,}".replace(",", "."), "nulo ≠ zero"), unsafe_allow_html=True)
+    q1c.markdown(kpi("Dias com preço", str(dg["data"].nunique()), f"coleção {sigla_sel}"), unsafe_allow_html=True)
+    q2c.markdown(kpi("Produtos", f"{dg['product_id'].nunique():,}".replace(",", "."), f"coleção {sigla_sel}"), unsafe_allow_html=True)
+    q3c.markdown(kpi("Preços nulos", f"{int(dg['market_price'].isna().sum()):,}".replace(",", "."), "nulo ≠ zero"), unsafe_allow_html=True)
     st.write("")
     st.markdown(
         "- O `market_price` do TCGplayer vem de vendas recentes nos EUA, sem separar a condição da carta, "
@@ -557,10 +558,18 @@ with tq:
         "- A PTAX é taxa de referência: cartão internacional paga outra cotação (spread + IOF).\n"
         "- Poucas semanas de série descrevem o período; não sustentam previsão nem recomendação de compra."
     )
-    datas_all = pd.DataFrame({"data": pd.date_range(df["data"].min(), df["data"].max())})
-    por_dia = df[df["group_id"] == gid].groupby("data").size().rename("linhas").reset_index()
-    falt = datas_all.merge(por_dia, how="left", on="data")
-    falt = falt[falt["linhas"].isna()]
-    st.markdown(f"**Dias sem coleta para {sigla_sel}:** " + (", ".join(f"{d:%d/%m}" for d in falt["data"]) if not falt.empty else "nenhum"))
+    if dg.empty:
+        st.markdown(f"**Dias sem coleta para {sigla_sel}:** sem dados desta coleção no gold.")
+    else:
+        # A janela começa no 1º dia da própria coleção e vai até o último dia com preço no lake (de qualquer coleção).
+        datas_all = pd.DataFrame({"data": pd.date_range(dg["data"].min(), df["data"].max())})
+        com_preco = dg.groupby("data").size().rename("linhas").reset_index()
+        falt = datas_all.merge(com_preco, how="left", on="data")
+        falt = falt[falt["linhas"].isna()]
+        st.markdown(
+            f"**Primeiro dia coletado ({sigla_sel}):** {dg['data'].min():%d/%m/%Y}  \n"
+            f"**Dias sem coleta desde então:** " + (", ".join(f"{d:%d/%m}" for d in falt["data"]) if not falt.empty else "nenhum")
+        )
+        st.caption("Dias anteriores ao primeiro dia coletado, ou perdidos fora do lake atual, estão declarados no README.")
 
 st.markdown('<div class="foot">Dados: TCGplayer via TCGCSV · PTAX e CDI: Banco Central. Evidência sobre o período, não recomendação de compra.</div>', unsafe_allow_html=True)
