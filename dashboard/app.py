@@ -39,14 +39,14 @@ YELLOW, BLUE, GREEN, RED, ORANGE, PURPLE = "#FFCB05", "#5B7CFA", "#2ECC9A", "#FF
 COLORWAY = [BLUE, ORANGE, GREEN, PURPLE, "#4FC3F7", "#F7B267", "#E56B9A", "#A3D977", "#7AD7F0", "#C9A0DC"]
 
 NOMES_CARTEIRA = {
-    "selado": "Selado (booster box)",
+    "selado": "Selado",
     "cesta_raras": "Cesta das 10 mais caras",
     "propria": "Carteira própria",
     "dolar": "Dólar parado",
     "cdi": "CDI",
 }
 COR_CARTEIRA = {
-    "Selado (booster box)": BLUE,
+    "Selado": BLUE,
     "Cesta das 10 mais caras": ORANGE,
     "Carteira própria": YELLOW,
     "Dólar parado": GREEN,
@@ -405,7 +405,13 @@ with t3:
         if moeda == "BRL" and not ptax.empty:
             fig.add_scatter(x=ptax["data"], y=ptax["indice_ptax"], name="PTAX", line=dict(color="#8D97B5", dash="dash", width=2))
         fig.add_hline(y=100, line_dash="dot", line_color="#55618a")
+        fig.update_xaxes(tickformat="%d/%m", dtick=86400000)
         plot(fig, 450)
+        fora = sorted(set(df["sigla"].dropna().unique()) - set(col["sigla"].unique()))
+        st.caption(
+            f"Janela comum: {col['data'].min():%d/%m} a {col['data'].max():%d/%m} (termina no último dia que todas as coleções têm)."
+            + (f" Fora da janela por não ter preço no dia inicial: {', '.join(fora)}." if fora else "")
+        )
         fim = col.sort_values("data").groupby("sigla").tail(1).sort_values("indice", ascending=False)
         st.dataframe(
             fim[["sigla", "valor", "indice"]].rename(columns={"valor": f"valor ({moeda})", "indice": "índice final"}),
@@ -427,11 +433,11 @@ with t4:
         fig.update_xaxes(tickformat=".0%", range=[0, 1])
         fig.update_traces(marker_line_color=BG, marker_line_width=1.5)
         plot(fig, 130 + 46 * por_rar["sigla"].nunique())
-        n80["% das cartas"] = n80["cartas_80pct"] / n80["total_cartas"]
+        n80["% das cartas"] = 100 * n80["cartas_80pct"] / n80["total_cartas"]
         st.dataframe(
             n80[["sigla", "cartas_80pct", "total_cartas", "% das cartas"]],
             hide_index=True,
-            column_config={"% das cartas": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=1)},
+            column_config={"% das cartas": st.column_config.ProgressColumn(format="%.1f%%", min_value=0, max_value=100)},
         )
         st.caption("`cartas_80pct`: quantas cartas, das mais caras para as mais baratas, somam 80% do valor da coleção no último dia.")
 
@@ -539,7 +545,7 @@ with tp:
         st.write("")
         ret = pl["retornos"].copy()
         ret.index = [df[df["group_id"] == x]["sigla"].iloc[0] if x in set(df["group_id"]) else str(x) for x in ret.index]
-        st.dataframe(ret[[c for c in CARTEIRAS if c in ret.columns]].rename(columns=NOMES_CARTEIRA).style.format("{:+.2%}"))
+        st.dataframe(ret[[c for c in CARTEIRAS if c in ret.columns]].rename(columns=NOMES_CARTEIRA).style.format("{:+.2%}", na_rep="—"))
     except Exception as e:  # noqa: BLE001
         st.info(f"Ainda não há carteiras da turma em gold_turma/carteira/ ({e}).")
 

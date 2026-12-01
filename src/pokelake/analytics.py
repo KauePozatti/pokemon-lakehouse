@@ -144,6 +144,10 @@ def q3_colecoes(df: pd.DataFrame, moeda: str = "BRL", inicio=None):
         return pd.DataFrame(), pd.DataFrame()
     comum = cartas.groupby("group_id")["data"].min().max()
     inicio = max(pd.Timestamp(inicio), comum) if inicio is not None else comum
+    # A janela também termina no último dia que TODAS as coleções têm: senão uma coleção coletada um dia
+    # a mais "ganha" por ter mais dias, e o índice final deixa de ser comparável.
+    fim = cartas.groupby("group_id")["data"].max().min()
+    cartas = cartas[cartas["data"] <= fim]
     linhas = []
     for gid, g in cartas.groupby("group_id"):
         v = indice_cesta(g, col, inicio=inicio, agg="sum")
@@ -157,7 +161,7 @@ def q3_colecoes(df: pd.DataFrame, moeda: str = "BRL", inicio=None):
     colecoes = pd.concat(linhas, ignore_index=True) if linhas else pd.DataFrame()
     ptax = df.dropna(subset=["cotacao_venda"]).drop_duplicates("data").set_index("data")["cotacao_venda"].sort_index()
     ptax = ptax.reindex(pd.date_range(ptax.index.min(), ptax.index.max(), freq="D")).ffill()
-    ptax = ptax[ptax.index >= inicio]
+    ptax = ptax[(ptax.index >= inicio) & (ptax.index <= fim)]
     ptax_df = pd.DataFrame({"data": ptax.index, "indice_ptax": _base100(ptax).values})
     return colecoes, ptax_df
 
