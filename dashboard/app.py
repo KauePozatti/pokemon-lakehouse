@@ -409,8 +409,8 @@ with t3:
         plot(fig, 450)
         fora = sorted(set(df["sigla"].dropna().unique()) - set(col["sigla"].unique()))
         st.caption(
-            f"Janela comum: {col['data'].min():%d/%m} a {col['data'].max():%d/%m} (termina no último dia que todas as coleções têm)."
-            + (f" Fora da janela por não ter preço no dia inicial: {', '.join(fora)}." if fora else "")
+            f"Janela comum: {col['data'].min():%d/%m} a {col['data'].max():%d/%m} (do 1º ao último dia que todas as coleções mostradas têm)."
+            + (f" Fora da comparação por começarem depois ou terem parado antes (janela ficaria curta demais): {', '.join(fora)}." if fora else "")
         )
         fim = col.sort_values("data").groupby("sigla").tail(1).sort_values("indice", ascending=False)
         st.dataframe(

@@ -136,18 +136,37 @@ def q2_indices(df: pd.DataFrame, group_id: int, moeda: str = "BRL") -> pd.DataFr
 
 
 # ---------------------------------------------------------------------------------- Pergunta 3
+def janela_comum(cartas: pd.DataFrame, inicio=None, min_dias: int = 3):
+    """Janela [ini, fim] em que as coleções são comparáveis: começa no 1º dia que todas têm e termina no
+    último dia que todas têm. Se a interseção ficar curta demais (coleção iniciada há pouco, ou que parou),
+    tira da comparação a coleção que mais encurta a janela, uma por vez, e a devolve em `fora`.
+    Devolve (ini, fim, incluidas, fora)."""
+    g = cartas.groupby("group_id")["data"].agg(["min", "max"])
+    incl = list(g.index)
+
+    def limites(ids):
+        ini = g.loc[ids, "min"].max()
+        if inicio is not None:
+            ini = max(pd.Timestamp(inicio), ini)
+        return ini, g.loc[ids, "max"].min()
+
+    while True:
+        ini, fim = limites(incl)
+        if (fim - ini).days + 1 >= min_dias or len(incl) <= 2:
+            return ini, fim, incl, sorted(set(g.index) - set(incl))
+        cand = {g.loc[incl, "min"].idxmax(), g.loc[incl, "max"].idxmin()}  # quem começou por último / parou antes
+        melhor = max(cand, key=lambda c: (lambda i, f: (f - i).days)(*limites([x for x in incl if x != c])))
+        incl = [x for x in incl if x != melhor]
+
+
 def q3_colecoes(df: pd.DataFrame, moeda: str = "BRL", inicio=None):
     """Valor de um exemplar de cada carta, por coleção, base 100 numa janela comum (+ PTAX base 100)."""
     col = _col(moeda)
     cartas = canonical(df)
     if cartas.empty:
         return pd.DataFrame(), pd.DataFrame()
-    comum = cartas.groupby("group_id")["data"].min().max()
-    inicio = max(pd.Timestamp(inicio), comum) if inicio is not None else comum
-    # A janela também termina no último dia que TODAS as coleções têm: senão uma coleção coletada um dia
-    # a mais "ganha" por ter mais dias, e o índice final deixa de ser comparável.
-    fim = cartas.groupby("group_id")["data"].max().min()
-    cartas = cartas[cartas["data"] <= fim]
+    inicio, fim, incl, _ = janela_comum(cartas, inicio)
+    cartas = cartas[cartas["group_id"].isin(incl) & (cartas["data"] <= fim)]
     linhas = []
     for gid, g in cartas.groupby("group_id"):
         v = indice_cesta(g, col, inicio=inicio, agg="sum")
@@ -191,9 +210,9 @@ def q5_risco_retorno(df: pd.DataFrame, min_usd: float = 5.0, moeda: str = "BRL",
     cartas = canonical(df)
     if cartas.empty:
         return pd.DataFrame()
-    comum = cartas.groupby("group_id")["data"].min().max()
-    inicio = max(pd.Timestamp(inicio), comum) if inicio is not None else comum
-    cartas = cartas[cartas["data"] >= inicio].dropna(subset=[col]).sort_values("data")
+    inicio, fim, incl, _ = janela_comum(cartas, inicio)
+    cartas = cartas[cartas["group_id"].isin(incl) & (cartas["data"] >= inicio) & (cartas["data"] <= fim)]
+    cartas = cartas.dropna(subset=[col]).sort_values("data")
     linhas = []
     for pid, g in cartas.groupby("product_id"):
         if g["market_price"].iloc[0] < min_usd or len(g) < 4:
