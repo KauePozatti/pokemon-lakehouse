@@ -26,6 +26,11 @@ Implementação em módulos independentes (coleta → silver → gold → pergun
 | 12/11/2026 | Secrets e variables no GitHub; execução manual do workflow | Agendamento validado |
 | 14/11/2026 | Troca do endpoint do lake pelo professor; chave antiga revogada | Coleta reiniciada no lake novo em 14/11; lacuna de 12/11 e 13/11 declarada |
 | 14/11/2026 | Conferência da aba Actions e do dashboard com dados reais; pedido para concluir o restante | ADR-008 (duas janelas), testes de regressão do formato real da PTAX, ATAM com resultados observados |
+| 18/11/2026 | Verificação da saúde do projeto após a coleta de 16/11 perdida | ADR-008 revisão 1: seis janelas de cron e execução manual como último recurso |
+| 20/11/2026 | Erro TLS no servidor do lake (lado do professor) | Aviso ao professor; risco R8 no ATAM; normalizado por 25/11 |
+| 27/11/2026 | Coletas de 23/11 e 24/11 abortadas por atraso do agendador após a meia-noite | ADR-008 revisão 2: dia de referência pelo carimbo do TCGCSV, janela de 24 h; 4 testes novos |
+| 01/12/2026 | Revisão das abas do dashboard antes da entrega | Janela comum na P3/P5, correção da escala da P4, aba de qualidade por coleção; 44 testes |
+| 01/12/2026 | "quero entregar hoje, me ajude com o que falta por partes" | Seção final do ATAM, histórico de prompts e tarefas T16 e T17 |
 
 
 ## 5 · Prompts do aluno, em ordem
@@ -45,6 +50,8 @@ Implementação em módulos independentes (coleta → silver → gold → pergun
 | 11 | "com base em tudo que foi passado, meu projeto falta alguma coisa para entregar?" | Auditoria final; correção das Code Cards; ADR-008 |
 | 12 | "me ajude a mudar o visual do Streamlit, quero algo mais visual" | Dashboard redesenhado (tema escuro, cartões, galeria de cartas) |
 | 13 | "meu professor trocou o endpoint do RustFS, me ajude a fazer os ajustes" | Secrets e `.env` atualizados; lacuna de 12/11 e 13/11 declarada |
+| 14 | "vamos ver se está tudo indo bem com o projeto?" (18/11, 20/11, 25/11, 27/11 e 01/12) | Diagnósticos de agendamento, queda do servidor e regra do dia de referência; correções do dashboard |
+| 15 | "quero entregar hoje, me ajude com o que falta por partes" | Fechamento do ATAM e da documentação |
 
 ## 6 · Observação sobre autoria
 O código foi gerado com assistência de IA a partir dos prompts acima; a execução, a configuração de contas e chaves, os testes no ambiente real e as decisões de regra (itens 8 e 9) foram feitas pelo aluno.

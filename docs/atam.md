@@ -57,12 +57,26 @@
 - **Agendamento.** As execuções agendadas começaram com cerca de 4h30 de atraso (23:01 e 22:37 BRT para um cron de 18:30 BRT), o que motivou o ADR-008.
 - **Série curta.** Cerca de quatro semanas de coleta até a entrega: descreve o período, não sustenta previsão.
 
-**A completar até 12/12 com a série final**
+## Resultados finais (coleção ASC, série de 14/11 a 01/12/2026)
 
-- Dias coletados e lacunas (lacunas já conhecidas: 12/11 e 13/11, por troca do endpoint do lake; 16/11, por atraso do agendador; confirmar se surgiram outras):
-- Coleção que mais valorizou na turma (P3):
-- Selado × cartas na minha coleção (P2):
-- Cartas com melhor retorno por risco (P5):
-- Placar da carteira (selado × CDI; cesta × dólar):
-- Diferença com e sem taxa de venda, por carteira:
-- Limitações encontradas na prática:
+> Leitura descritiva do período observado, não previsão nem recomendação de compra. A série é curta (cerca de duas semanas e meia), então nenhuma conclusão vale além desse intervalo.
+
+**Dias coletados e lacunas.** 14 dias de preços da ASC no lake novo. Lacunas declaradas: 12/11 e 13/11 (troca do endpoint e revogação da chave antiga, dados não recuperáveis), 16/11, 23/11 e 24/11 (atrasos do agendador do GitHub Actions que cruzaram a meia-noite) e 20/11 (indisponibilidade TLS do servidor do lake). A causa dos atrasos foi tratada na ADR-008 (revisões 1 e 2): seis janelas de cron e regra do dia de referência, em que a data da chave é a do carimbo do TCGCSV, com janela de recuperação de 24 horas. Desde a correção, as execuções agendadas ficaram verdes.
+
+**P3, coleção que mais valorizou na turma.** A comparação só é justa na janela comum de 27/11 a 30/11, porque as coleções começaram em dias diferentes. DRI e MEG ficaram fora por não cobrirem essa janela. No índice base 100: PBL 104,6; ASC 102,8; MEW 100,2 (último preço em 29/11); PRE 99,0; BLK 98,1. A ASC ficou em segundo lugar na janela.
+
+**P2, selado × cartas na minha coleção.** No orçamento de R$ 1.000, a carteira do selado terminou em R$ 899,54 (-10,05%) e a carteira própria de cartas em R$ 861,02 (-13,90%), ambas líquidas da taxa de venda de 15%. Nesse período, o selado teve desempenho melhor que as cartas da carteira própria.
+
+**P5, cartas com melhor retorno por risco.** Com poucos dias, a volatilidade de várias cartas é muito pequena e a razão retorno/risco fica instável. O ranking foi lido como indicativo e restrito à janela comum.
+
+**Placar da carteira.** Na turma (6 coleções com carteira): o selado ganhou do CDI em 1 de 6 (MEW, +2,42%); a cesta das 10 mais caras ganhou do dólar parado em 4 de 6; a menor perda máxima foi da DRI (-4,6%). Na ASC: selado -10,05% (excesso sobre o CDI de -10,56%, perda máxima -6,21%); cesta +0,51%, igual ao CDI porque ficou 100% em caixa; carteira própria -13,90% (excesso de -14,41%, perda máxima -5,76%); dólar parado -1,5%; CDI +0,5%.
+
+**Diferença com e sem taxa de venda.** A taxa de 15% domina o resultado das carteiras de selado e de cartas próprias: o dashboard mostra a tabela de sensibilidade, e sem a taxa a perda do selado desaparece quase por completo. A cesta e o CDI não são afetados, pois não houve venda.
+
+**Limitações encontradas na prática.**
+- Série curta, com seis dias perdidos, o que enfraquece qualquer comparação de risco.
+- Janela comum da P3 de apenas quatro dias, com DRI e MEG excluídas; a MEW sem preço em 30/11.
+- A cesta das 10 mais caras ficou 100% em caixa na ASC, pois nenhuma dessas cartas cabe em R$ 100 por posição; por isso ela é igual ao CDI.
+- O selado comprado foi uma Premium Collection, porque a booster box excede o orçamento de R$ 1.000.
+- Na P5, o requisito de imagem ao passar o mouse foi atendido como miniaturas na tabela.
+- Dependência de infraestrutura de terceiros (TCGCSV, lake da turma, agendador do GitHub), registrada nos riscos R6 a R8.
